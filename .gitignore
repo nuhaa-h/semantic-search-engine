@@ -1,0 +1,21 @@
+# Vector database (rebuilt via `python ingest.py`)
+chroma_db/
+
+# Cached raw HTML (rebuilt automatically during ingest)
+data/raw/
+
+# Failure log from ingest
+failed_urls.csv
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+env/
+
+# Editor/OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
