@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import os
 import shutil
+import stat
+import time
 from pathlib import Path
 
 from langchain_chroma import Chroma
@@ -26,6 +29,62 @@ def create_embeddings() -> HuggingFaceEmbeddings:
             "normalize_embeddings": True,
         },
     )
+
+
+def _clear_readonly_and_retry(func, path, _exc_info) -> None:
+    """
+    shutil.rmtree onerror handler for Windows.
+
+    Sync clients such as OneDrive can leave behind read-only cloud
+    placeholder entries that plain rmtree can never delete, regardless
+    of retries. Clearing the read-only attribute before retrying the
+    failed operation resolves this.
+    """
+    os.chmod(path, stat.S_IWRITE)
+    func(path)
+
+
+def _remove_directory_with_retries(
+    directory: Path,
+    attempts: int = 5,
+    delay_seconds: float = 2.0,
+) -> None:
+    """
+    Remove a directory tree, retrying on transient Windows file locks.
+
+    On Windows, sync clients such as OneDrive can briefly hold a file
+    handle open right after it is written, causing shutil.rmtree to
+    fail with PermissionError even though nothing is really using the
+    file anymore. Retrying with a short delay resolves this in almost
+    all cases; clearing read-only attributes (see
+    _clear_readonly_and_retry) handles the rest.
+    """
+    last_error: PermissionError | None = None
+
+    for attempt in range(1, attempts + 1):
+        try:
+            shutil.rmtree(directory, onerror=_clear_readonly_and_retry)
+            return
+
+        except PermissionError as error:
+            last_error = error
+
+            if attempt < attempts:
+                print(
+                    f"  Directory is locked, retrying in "
+                    f"{delay_seconds:.0f}s "
+                    f"(attempt {attempt}/{attempts})..."
+                )
+                time.sleep(delay_seconds)
+
+    raise PermissionError(
+        "Could not remove the existing chroma_db directory because a "
+        "file inside it is still open by another process. This is "
+        "commonly a running `streamlit run app.py`, or (if this "
+        "project lives inside a OneDrive-synced folder) OneDrive "
+        "briefly locking a file while syncing. Stop that process, or "
+        "pause OneDrive syncing, then re-run `python ingest.py`."
+    ) from last_error
 
 
 def build_vector_database() -> None:
@@ -71,7 +130,7 @@ def build_vector_database() -> None:
 
     if DATABASE_DIRECTORY.exists():
         print("Removing the previous vector database...")
-        shutil.rmtree(DATABASE_DIRECTORY)
+        _remove_directory_with_retries(DATABASE_DIRECTORY)
 
     print("Loading the embedding model...")
 
