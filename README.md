@@ -1,9 +1,12 @@
-# Human Rights Semantic Search
+# Human Rights Semantic Search & RAG
 
-A semantic search engine over a collection of international human-rights
-documents (conventions, declarations, protocols, and statutes), built with
-LangChain. Given a natural-language query, it retrieves the most relevant
-text chunks by meaning rather than keyword overlap.
+A Retrieval-Augmented Generation (RAG) application over a collection of
+international human-rights documents (conventions, declarations,
+protocols, and statutes), built with LangChain. Given a natural-language
+question, it retrieves the most relevant text chunks by meaning and uses
+an LLM (Groq) to generate an answer grounded in that retrieved context.
+The underlying semantic search (retrieval only, no generation) is still
+available as a separate mode.
 
 ## How it works
 
@@ -25,10 +28,26 @@ text chunks by meaning rather than keyword overlap.
    - Embeds the query with the same model and runs similarity search
      against the Chroma store, returning the top-k chunks with relevance
      scores.
-4. **UI** (`app.py`)
-   - A Streamlit app for entering a query, choosing how many results to
-     show, and viewing each matching chunk with its source title, link,
-     and relevance score.
+4. **Generation** (`rag.py: generate_answer`)
+   - Runs the same `semantic_search` retrieval step, then formats the
+     retrieved chunks (tagged with their source titles) into a context
+     block.
+   - Passes the context and the user's question to a Groq-hosted LLM
+     (`llama-3.3-70b-versatile`) through a LangChain prompt (LCEL:
+     `prompt | llm`).
+   - The prompt instructs the model to answer only from the provided
+     context and to say it doesn't know rather than guess if the
+     context is insufficient — this keeps the answer grounded instead
+     of relying on the model's own background knowledge.
+   - Returns the generated answer together with the source chunks used,
+     so every answer stays traceable back to its documents.
+5. **UI** (`app.py`)
+   - A Streamlit app with two modes: **Generated answer (RAG)**, which
+     shows the LLM's answer plus the sources it was grounded in, and
+     **Raw chunks (semantic search)**, which shows the retrieved chunks
+     directly without generation. Both let you choose how many chunks
+     to retrieve and show each chunk's source title, link, and
+     relevance score.
 
 Any page that fails to download (timeout, 404, etc.) is logged to
 `failed_urls.csv` after ingestion, rather than aborting the whole run.
@@ -38,10 +57,15 @@ Any page that fails to download (timeout, 404, etc.) is logged to
 ```bash
 pip install -r requirements.txt
 
+# Add your Groq API key
+cp .env.example .env
+# then edit .env and set GROQ_API_KEY=your-key-here
+# (get a free key at https://console.groq.com/keys)
+
 # Build the vector database (run once, or whenever the CSV changes)
 python ingest.py
 
-# Launch the search UI
+# Launch the app
 streamlit run app.py
 ```
 
@@ -58,15 +82,23 @@ data/human_rights_links-2.csv   # source list of documents (URL, Title)
 data/raw/                       # cached raw HTML per URL (gitignored)
 ingest.py                       # builds the Chroma vector database
 search_engine.py                # scraping, chunking, embedding, and search logic
-app.py                          # Streamlit UI
+rag.py                          # RAG: retrieval + Groq LLM answer generation
+app.py                          # Streamlit UI (RAG mode + raw semantic search mode)
 chroma_db/                      # persisted vector store (gitignored, rebuilt via ingest.py)
+.env.example                    # expected environment variables (copy to .env)
 requirements.txt                # pinned dependencies
 ```
 
 ## Notes
 
 - Embeddings run locally (no API key required) via
-  `sentence-transformers/all-MiniLM-L6-v2`.
+  `sentence-transformers/all-MiniLM-L6-v2`. Only the generation step
+  (`rag.py`) calls an external API (Groq), and only after retrieval has
+  already happened locally.
 - Relevance scores come from Chroma's cosine-similarity-based scoring and
   are best read as a relative ranking rather than a calibrated confidence
   percentage.
+- The RAG prompt explicitly restricts the model to the retrieved context
+  and instructs it to say it doesn't know rather than answer from its
+  own training data — this is what makes the answer "grounded" rather
+  than a generic LLM response.

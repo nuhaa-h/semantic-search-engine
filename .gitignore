@@ -7,6 +7,9 @@ data/raw/
 # Failure log from ingest
 failed_urls.csv
 
+# Secrets
+.env
+
 # Python
 __pycache__/
 *.pyc
