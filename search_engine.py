@@ -11,6 +11,8 @@ import requests
 from bs4 import BeautifulSoup
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.prompts import ChatPromptTemplate
 from langchain_huggingface import HuggingFaceEmbeddings
 from tenacity import (
     retry,
@@ -348,3 +350,169 @@ def semantic_search(
     )
 
     return results
+
+
+def mmr_search(
+    query: str,
+    number_of_results: int = 4,
+    fetch_k: int = 20,
+    lambda_mult: float = 0.5,
+):
+    """
+    Retrieve chunks using Maximal Marginal Relevance (MMR).
+
+    MMR re-ranks a larger pool of candidates (fetch_k) to balance
+    relevance to the query against redundancy between the selected
+    chunks, which reduces near-duplicate chunks pulled from the same
+    passage. MMR does not produce a comparable relevance score, so the
+    score slot in each result pair is None.
+
+    Returns a list of (Document, None).
+    """
+    cleaned_query = query.strip()
+
+    if not cleaned_query:
+        raise ValueError(
+            "The search query cannot be empty."
+        )
+
+    if number_of_results < 1:
+        raise ValueError(
+            "The number of results must be at least 1."
+        )
+
+    vector_store = load_vector_store()
+
+    documents = vector_store.max_marginal_relevance_search(
+        query=cleaned_query,
+        k=number_of_results,
+        fetch_k=fetch_k,
+        lambda_mult=lambda_mult,
+    )
+
+    return [(document, None) for document in documents]
+
+
+MULTI_QUERY_PROMPT = ChatPromptTemplate.from_messages(
+    [
+        (
+            "system",
+            "You generate alternate phrasings of a search query to "
+            "improve document retrieval over international human-rights "
+            "documents. Given a question, produce {num_variants} "
+            "different reworded versions of it that preserve its "
+            "meaning but vary vocabulary, phrasing, and specificity. "
+            "Return ONLY the reworded questions, one per line, with no "
+            "numbering, bullets, or extra commentary.",
+        ),
+        ("human", "{question}"),
+    ]
+)
+
+
+def generate_query_variants(
+    query: str,
+    llm,
+    num_variants: int = 3,
+) -> List[str]:
+    """
+    Ask an LLM for alternate phrasings of a query, for multi-query retrieval.
+    """
+    chain = MULTI_QUERY_PROMPT | llm | StrOutputParser()
+
+    raw_output = chain.invoke(
+        {
+            "question": query,
+            "num_variants": num_variants,
+        }
+    )
+
+    variants = [
+        line.strip("-*\t ")
+        for line in raw_output.splitlines()
+        if line.strip()
+    ]
+
+    return variants[:num_variants]
+
+
+def multi_query_search(
+    query: str,
+    llm,
+    number_of_results: int = 4,
+    num_variants: int = 3,
+):
+    """
+    Retrieve chunks using multi-query retrieval.
+
+    Asks an LLM to reword the question a few different ways, runs
+    similarity search for the original question and every variant, and
+    merges the results by chunk_id (keeping the best score seen for
+    each chunk). This improves recall when the original phrasing
+    doesn't closely match the vocabulary used in the source documents.
+
+    Returns a list of (Document, relevance_score), best score first.
+    """
+    cleaned_query = query.strip()
+
+    if not cleaned_query:
+        raise ValueError(
+            "The search query cannot be empty."
+        )
+
+    if number_of_results < 1:
+        raise ValueError(
+            "The number of results must be at least 1."
+        )
+
+    variants = generate_query_variants(
+        cleaned_query,
+        llm=llm,
+        num_variants=num_variants,
+    )
+
+    queries = [cleaned_query] + variants
+
+    vector_store = load_vector_store()
+
+    best_by_chunk = {}
+
+    for variant_query in queries:
+        results = vector_store.similarity_search_with_relevance_scores(
+            query=variant_query,
+            k=number_of_results,
+        )
+
+        for document, score in results:
+            chunk_id = document.metadata.get("chunk_id")
+            key = chunk_id if chunk_id is not None else document.page_content
+
+            if key not in best_by_chunk or score > best_by_chunk[key][1]:
+                best_by_chunk[key] = (document, score)
+
+    merged = sorted(
+        best_by_chunk.values(),
+        key=lambda item: item[1],
+        reverse=True,
+    )
+
+    return merged[:number_of_results]
+
+
+RETRIEVAL_METHODS = {
+    "similarity": (
+        "Baseline similarity search - top-k nearest chunks by cosine "
+        "similarity to the query."
+    ),
+    "mmr": (
+        "Maximal Marginal Relevance - re-ranks a larger candidate pool "
+        "for diversity, reducing near-duplicate chunks pulled from the "
+        "same passage."
+    ),
+    "multi_query": (
+        "Multi-query retrieval - an LLM rewords the question a few "
+        "different ways, searches for each, and merges the results to "
+        "improve recall when the question's wording doesn't closely "
+        "match the source documents."
+    ),
+}
