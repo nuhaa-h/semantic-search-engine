@@ -1,0 +1,152 @@
+[
+  {
+    "id": 1,
+    "category": "factual",
+    "setup_question": null,
+    "question": "What rights does the Universal Declaration of Human Rights guarantee regarding education?"
+  },
+  {
+    "id": 2,
+    "category": "factual",
+    "setup_question": null,
+    "question": "What does CEDAW require states to do to eliminate discrimination against women in employment?"
+  },
+  {
+    "id": 3,
+    "category": "factual",
+    "setup_question": null,
+    "question": "What rights are protected under the International Covenant on Civil and Political Rights regarding freedom of expression?"
+  },
+  {
+    "id": 4,
+    "category": "factual",
+    "setup_question": null,
+    "question": "What economic and social rights does the International Covenant on Economic, Social and Cultural Rights recognize?"
+  },
+  {
+    "id": 5,
+    "category": "factual",
+    "setup_question": null,
+    "question": "What protections does the Convention on the Rights of the Child provide against economic exploitation?"
+  },
+  {
+    "id": 6,
+    "category": "factual",
+    "setup_question": null,
+    "question": "How does the Convention relating to the Status of Refugees define who qualifies as a refugee?"
+  },
+  {
+    "id": 7,
+    "category": "factual",
+    "setup_question": null,
+    "question": "What obligations does the Convention against Torture place on states regarding extradition?"
+  },
+  {
+    "id": 8,
+    "category": "factual",
+    "setup_question": null,
+    "question": "How does the Convention on the Prevention and Punishment of Genocide define genocide?"
+  },
+  {
+    "id": 9,
+    "category": "factual",
+    "setup_question": null,
+    "question": "What protections do the Geneva Conventions provide to prisoners of war?"
+  },
+  {
+    "id": 10,
+    "category": "factual",
+    "setup_question": null,
+    "question": "What crimes fall under the jurisdiction of the International Criminal Court according to the Rome Statute?"
+  },
+  {
+    "id": 11,
+    "category": "factual",
+    "setup_question": null,
+    "question": "What is the minimum age for compulsory recruitment into armed forces under the Optional Protocol on the involvement of children in armed conflict?"
+  },
+  {
+    "id": 12,
+    "category": "factual",
+    "setup_question": null,
+    "question": "What does the Convention on the Reduction of Statelessness require regarding children born on a state's territory?"
+  },
+  {
+    "id": 13,
+    "category": "factual",
+    "setup_question": null,
+    "question": "What rights does the Declaration on the Rights of Indigenous Peoples recognize regarding land?"
+  },
+  {
+    "id": 14,
+    "category": "factual",
+    "setup_question": null,
+    "question": "What does the ILO Convention concerning Forced or Compulsory Labour prohibit?"
+  },
+  {
+    "id": 15,
+    "category": "factual",
+    "setup_question": null,
+    "question": "What forms of discrimination in education does the Convention against Discrimination in Education prohibit?"
+  },
+  {
+    "id": 16,
+    "category": "multi_doc",
+    "setup_question": null,
+    "question": "Compare how the Convention on the Rights of the Child and its Optional Protocol on the sale of children each address child exploitation."
+  },
+  {
+    "id": 17,
+    "category": "multi_doc",
+    "setup_question": null,
+    "question": "What do both the Universal Declaration of Human Rights and the International Covenant on Civil and Political Rights say about the right to a fair trial?"
+  },
+  {
+    "id": 18,
+    "category": "multi_doc",
+    "setup_question": null,
+    "question": "How do the Geneva Conventions and the Rome Statute both address war crimes?"
+  },
+  {
+    "id": 19,
+    "category": "followup",
+    "setup_question": "What is CEDAW?",
+    "question": "What enforcement mechanism does it have?"
+  },
+  {
+    "id": 20,
+    "category": "followup",
+    "setup_question": "What rights does the Convention on the Rights of the Child protect?",
+    "question": "What about in situations of armed conflict?"
+  },
+  {
+    "id": 21,
+    "category": "followup",
+    "setup_question": "Tell me about the Convention relating to the Status of Refugees.",
+    "question": "Who is excluded from its protection?"
+  },
+  {
+    "id": 22,
+    "category": "unanswerable",
+    "setup_question": null,
+    "question": "What does the corpus say about regulating cryptocurrency exchanges?"
+  },
+  {
+    "id": 23,
+    "category": "unanswerable",
+    "setup_question": null,
+    "question": "What is the recommended treatment for diabetes according to these documents?"
+  },
+  {
+    "id": 24,
+    "category": "unanswerable",
+    "setup_question": null,
+    "question": "What does international law say about copyright terms for streaming music?"
+  },
+  {
+    "id": 25,
+    "category": "unanswerable",
+    "setup_question": null,
+    "question": "What is the speed limit for vehicles under these human rights conventions?"
+  }
+]

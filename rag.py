@@ -94,9 +94,13 @@ RETRIEVAL_FUNCTIONS = {
 # LLM and RAG functions
 # =========================
 
-def create_llm() -> ChatGroq:
+def create_llm(model: str = GROQ_MODEL) -> ChatGroq:
     """
-    Create the Groq chat model used to generate answers.
+    Create a Groq chat model. Defaults to the model used to generate
+    answers, but callers (e.g. evaluate.py's LLM judge) can pass a
+    different model - useful since Groq tracks rate/token limits
+    per-model, so scoring with a separate smaller model doesn't
+    compete with the app's own generation quota.
     """
     api_key = os.getenv("GROQ_API_KEY")
 
@@ -107,7 +111,7 @@ def create_llm() -> ChatGroq:
         )
 
     return ChatGroq(
-        model=GROQ_MODEL,
+        model=model,
         api_key=api_key,
         temperature=0,
     )
@@ -190,7 +194,7 @@ def generate_answer(
     query: str,
     chat_history: List[Dict[str, str]] | None = None,
     number_of_results: int = 4,
-    retrieval_method: str = "similarity",
+    retrieval_method: str = "mmr",
 ):
     """
     Answer a question using retrieval-augmented generation, with

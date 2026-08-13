@@ -70,9 +70,12 @@ with st.sidebar:
     retrieval_method = "similarity"
 
     if mode == "Chat (RAG)":
+        method_options = list(RETRIEVAL_METHODS.keys())
+
         retrieval_method = st.selectbox(
             "Retrieval method",
-            options=list(RETRIEVAL_METHODS.keys()),
+            options=method_options,
+            index=method_options.index("mmr"),
             format_func=lambda key: key.replace("_", " ").title(),
             help="\n\n".join(
                 f"**{name.replace('_', ' ').title()}:** {description}"

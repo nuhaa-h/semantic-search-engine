@@ -1,0 +1,74 @@
+[
+  {
+    "id": 1,
+    "category": "factual",
+    "setup_question": null,
+    "question": "What rights does the Universal Declaration of Human Rights guarantee regarding education?"
+  },
+  {
+    "id": 2,
+    "category": "factual",
+    "setup_question": null,
+    "question": "What does CEDAW require states to do to eliminate discrimination against women in employment?"
+  },
+  {
+    "id": 5,
+    "category": "factual",
+    "setup_question": null,
+    "question": "What protections does the Convention on the Rights of the Child provide against economic exploitation?"
+  },
+  {
+    "id": 6,
+    "category": "factual",
+    "setup_question": null,
+    "question": "How does the Convention relating to the Status of Refugees define who qualifies as a refugee?"
+  },
+  {
+    "id": 9,
+    "category": "factual",
+    "setup_question": null,
+    "question": "What protections do the Geneva Conventions provide to prisoners of war?"
+  },
+  {
+    "id": 11,
+    "category": "factual",
+    "setup_question": null,
+    "question": "What is the minimum age for compulsory recruitment into armed forces under the Optional Protocol on the involvement of children in armed conflict?"
+  },
+  {
+    "id": 16,
+    "category": "multi_doc",
+    "setup_question": null,
+    "question": "Compare how the Convention on the Rights of the Child and its Optional Protocol on the sale of children each address child exploitation."
+  },
+  {
+    "id": 17,
+    "category": "multi_doc",
+    "setup_question": null,
+    "question": "What do both the Universal Declaration of Human Rights and the International Covenant on Civil and Political Rights say about the right to a fair trial?"
+  },
+  {
+    "id": 19,
+    "category": "followup",
+    "setup_question": "What is CEDAW?",
+    "question": "What enforcement mechanism does it have?"
+  },
+  {
+    "id": 20,
+    "category": "followup",
+    "setup_question": "What rights does the Convention on the Rights of the Child protect?",
+    "question": "What about in situations of armed conflict?"
+  },
+  {
+    "id": 22,
+    "category": "unanswerable",
+    "setup_question": null,
+    "question": "What does the corpus say about regulating cryptocurrency exchanges?"
+  },
+  {
+    "id": 23,
+    "category": "unanswerable",
+    "setup_question": null,
+    "question": "What is the recommended treatment for diabetes according to these documents?"
+  }
+]

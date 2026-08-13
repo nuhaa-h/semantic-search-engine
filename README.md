@@ -96,6 +96,9 @@ python ingest.py
 
 # Launch the app
 streamlit run app.py
+
+# Optional: re-run the retrieval benchmark (see "Evaluation" below)
+python evaluate.py
 ```
 
 ## Example queries
@@ -107,7 +110,63 @@ streamlit run app.py
   enforcement mechanism does it have?" — the chatbot resolves "it" from
   the prior turn before searching.
 
-## Retrieval comparison
+## Evaluation (LLM-judge benchmark)
+
+`python evaluate.py` is a proper benchmark, not just eyeballed output: it
+runs a fixed golden set of questions through all three retrieval methods
+and scores each answer on three dimensions using an LLM judge
+(`llama-3.1-8b-instant`, kept on a separate Groq model/quota from the
+`llama-3.3-70b-versatile` model that actually generates answers):
+
+- **Faithfulness** — fraction of the answer's factual claims that are
+  actually supported by the retrieved context (catches hallucination;
+  an answer that correctly says "I don't know" scores 1.0, since it
+  makes no unsupported claims).
+- **Context precision** — fraction of retrieved chunks the judge
+  considers relevant to the question (catches noisy retrieval).
+- **Answer relevance** — does the answer address the question that was
+  asked, independent of correctness (1–5, normalized to 0–1).
+
+The golden set (`eval/golden_set.json`, 25 questions) spans four
+categories: single-document factual lookups, questions requiring
+synthesis across multiple documents, two-turn follow-ups (testing that
+question-condensing plus retrieval still work together), and
+deliberately unanswerable questions (testing that the model declines
+rather than hallucinates).
+
+**Results** (`eval/results.json`), averaged over a 12-question subset of
+the golden set at `number_of_results=2`:
+
+| Method | Faithfulness | Context Precision | Answer Relevance |
+|---|---|---|---|
+| similarity | 0.639 | 0.306 | 0.938 |
+| **mmr** | **0.907** | **0.468** | **0.958** |
+| multi_query | 0.632 | 0.306 | 0.875 |
+
+**MMR won clearly on every metric** and is now the app's default
+retrieval method. It particularly stood out on multi-document questions
+(faithfulness 1.000 vs. 0.500 for both other methods) and follow-ups
+(context precision 0.625 vs. 0.417–0.583) — on this corpus, re-ranking
+for diversity against a larger candidate pool consistently pulled in a
+more useful mix of chunks than either raw similarity ranking or
+LLM-reworded query variants. Multi-query's rewordings sometimes drifted
+toward a related-but-different topic (matching what the ad-hoc
+comparison below also found), which shows up as lower faithfulness and
+answer relevance here.
+
+*Scope note:* this ran on Groq's free tier, which caps
+`llama-3.3-70b-versatile` at 100k tokens/day. A full run (25 questions ×
+3 methods × `number_of_results=4`, matching the app's own defaults)
+hit that cap partway through — the harness is checkpointed and resumable
+(`evaluate.py` skips already-scored question/method pairs and auto-retries
+with backoff on rate limits), but finishing the full-scale run took
+multiple days of trickle-refilled quota. The results above are from a
+reduced run (12 questions, top-2 chunks) sized to finish in one sitting;
+the partial full-scale attempt (similarity fully scored, mmr partially)
+is preserved in `eval/results_full_attempt_partial.json` for reference —
+its per-method ranking agreed with the smaller run's.
+
+## Retrieval comparison (ad-hoc, no scoring)
 
 `python compare_retrieval.py` runs a fixed set of sample queries through
 all three retrieval methods and reports each method's top chunks and
@@ -154,7 +213,12 @@ ingest.py                       # builds the Chroma vector database
 search_engine.py                # scraping, chunking, embedding, and 3 retrieval techniques
 rag.py                          # RAG: question condensing, retrieval, Groq LLM answer generation
 app.py                          # Streamlit chat UI (RAG mode + raw semantic search mode)
-compare_retrieval.py            # compares similarity/MMR/multi-query retrieval on sample queries
+compare_retrieval.py            # ad-hoc, unscored comparison of retrieval methods on sample queries
+evaluate.py                     # LLM-judge benchmark: scores each retrieval method on the golden set
+eval/golden_set.json            # 25-question golden set (factual/multi-doc/followup/unanswerable)
+eval/golden_set_small.json      # 12-question subset used for the reduced-scope benchmark run
+eval/results.json               # scored results from the latest evaluate.py run
+eval/results_full_attempt_partial.json  # archived partial results from the full-scale attempt
 chroma_db/                      # persisted vector store (gitignored, rebuilt via ingest.py)
 .env.example                    # expected environment variables (copy to .env)
 requirements.txt                # pinned dependencies
