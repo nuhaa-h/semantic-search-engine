@@ -18,7 +18,7 @@ from search_engine import mmr_search, multi_query_search, semantic_search
 
 load_dotenv()
 
-GROQ_MODEL = "llama-3.3-70b-versatile"
+GROQ_MODEL = "openai/gpt-oss-120b"
 
 # Number of most-recent chat messages (user + assistant turns combined)
 # kept for question condensing and answer generation. Bounds token

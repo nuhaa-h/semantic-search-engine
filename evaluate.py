@@ -29,9 +29,9 @@ NUMBER_OF_RESULTS = 2
 # Judging runs on a separate, smaller model from the one that
 # generates answers. Groq tracks rate/token-per-day limits per model,
 # so this keeps evaluation from competing with the app's own
-# generation quota (llama-3.3-70b-versatile) - structured
+# generation quota (openai/gpt-oss-120b) - structured
 # true/false/1-5 classification doesn't need the biggest model.
-JUDGE_MODEL = "llama-3.1-8b-instant"
+JUDGE_MODEL = "openai/gpt-oss-20b"
 
 # How much of each retrieved chunk's text to show the judge. Judging
 # relevance/faithfulness rarely needs the full ~1000-character chunk,

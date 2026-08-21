@@ -50,17 +50,17 @@ beyond plain similarity search. The underlying semantic search
      question. The chatbot keeps the most recent `MAX_HISTORY_MESSAGES`
      (6) messages, bounding token usage in long conversations.
    - **Question condensing**: before retrieval, a follow-up question is
-     rewritten into a standalone question using the recent history (e.g.
-     "What is CEDAW?" → "What enforcement mechanism does it have?"
-     becomes "What enforcement mechanism does the Convention on the
-     Elimination of All Forms of Discrimination Against Women have?").
-     Retrieval runs against this standalone question — an unresolved
-     "it" embeds poorly and retrieves unrelated chunks, so this step is
-     what makes follow-up questions actually work.
+     rewritten into a standalone question using the recent history. For
+     example, after a prior turn about "What is CEDAW?", the follow-up
+     "What enforcement mechanism does it have?" is rewritten to "What
+     enforcement mechanism does the Convention on the Elimination of All
+     Forms of Discrimination Against Women have?" before retrieval runs.
+     An unresolved "it" embeds poorly and retrieves unrelated chunks, so
+     this step is what makes follow-up questions actually work.
    - Retrieves chunks with the selected technique, then formats them
      (tagged with their source titles) into a context block.
    - Passes the conversation history, the context, and the current
-     question to a Groq-hosted LLM (`llama-3.3-70b-versatile`) through a
+     question to a Groq-hosted LLM (`openai/gpt-oss-120b`) through a
      LangChain prompt (LCEL: `prompt | llm`). The history keeps the
      model's phrasing coherent turn-to-turn; the prompt still instructs
      it to answer only from the retrieved context and say it doesn't
@@ -115,8 +115,8 @@ python evaluate.py
 `python evaluate.py` is a proper benchmark, not just eyeballed output: it
 runs a fixed golden set of questions through all three retrieval methods
 and scores each answer on three dimensions using an LLM judge
-(`llama-3.1-8b-instant`, kept on a separate Groq model/quota from the
-`llama-3.3-70b-versatile` model that actually generates answers):
+(`openai/gpt-oss-20b`, kept on a separate Groq model/quota from the
+`openai/gpt-oss-120b` model that actually generates answers):
 
 - **Faithfulness** — fraction of the answer's factual claims that are
   actually supported by the retrieved context (catches hallucination;
@@ -154,8 +154,11 @@ toward a related-but-different topic (matching what the ad-hoc
 comparison below also found), which shows up as lower faithfulness and
 answer relevance here.
 
-*Scope note:* this ran on Groq's free tier, which caps
-`llama-3.3-70b-versatile` at 100k tokens/day. A full run (25 questions ×
+*Scope note:* this ran on Groq's free tier, which caps the generation
+model at 100k tokens/day. (The results above were scored against Groq's
+`llama-3.3-70b-versatile`, since deprecated in favor of the
+`openai/gpt-oss-120b` the app now uses — the same daily-cap constraint
+applies to its replacement.) A full run (25 questions ×
 3 methods × `number_of_results=4`, matching the app's own defaults)
 hit that cap partway through — the harness is checkpointed and resumable
 (`evaluate.py` skips already-scored question/method pairs and auto-retries
